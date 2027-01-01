@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAppState } from "@/lib/store";
-import { ELIGIBILITY_RULES, ELIGIBILITY_SOURCE_URL } from "@/config/eligibility";
+import { ELIGIBILITY_RULES, ELIGIBILITY_SOURCE_URL, passes } from "@/config/eligibility";
 import { StepShell } from "@/components/StepShell";
 import { ProgressBar } from "@/components/ProgressBar";
 import { StorageBanner } from "@/components/StorageBanner";
@@ -37,10 +37,11 @@ function EligibilityCheckPageInner() {
 
   const rule = ELIGIBILITY_RULES[n - 1];
   const answer = state.eligibility[rule.id];
+  const failed = answer !== undefined && !passes(rule, answer);
 
   function choose(value: "yes" | "no") {
     update((s) => ({ ...s, eligibility: { ...s.eligibility, [rule.id]: value } }));
-    if (value === "yes") {
+    if (passes(rule, value)) {
       if (n < total) router.push(`/start/check/${n + 1}`);
       else router.push(`/q/${state!.lastStep}`);
     }
@@ -65,7 +66,7 @@ function EligibilityCheckPageInner() {
         title={rule.question}
         progress={<ProgressBar value={n / total} label="Checks" />}
         actions={
-          answer === "no" ? (
+          failed ? (
             <button type="button" onClick={resetAnswer} className="tef-btn tef-btn-ghost w-full sm:w-auto">
               Change my answer
             </button>
@@ -89,7 +90,7 @@ function EligibilityCheckPageInner() {
           )
         }
       >
-        {answer === "no" ? (
+        {failed ? (
           <WarningState title="You are not eligible for this programme" message={rule.failReason}>
             <p className="text-ink-2">
               Read TEF&apos;s rules to check this yourself. You can change your answer if you made a mistake.

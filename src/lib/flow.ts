@@ -1,4 +1,4 @@
-import { ELIGIBILITY_RULES } from "@/config/eligibility";
+import { ELIGIBILITY_RULES, passes } from "@/config/eligibility";
 import { QUESTIONS } from "@/config/questions";
 import type { Question } from "@/config/types";
 import type { AppState } from "./types";
@@ -11,8 +11,11 @@ export function eligibilityStatus(state: AppState): EligibilityStatus {
   let complete = true;
   for (const rule of ELIGIBILITY_RULES) {
     const answer = state.eligibility[rule.id];
-    if (answer === "no") return "failed";
-    if (answer !== "yes") complete = false;
+    if (answer === undefined) {
+      complete = false;
+    } else if (!passes(rule, answer)) {
+      return "failed";
+    }
   }
   return complete ? "passed" : "incomplete";
 }

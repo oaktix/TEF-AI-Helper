@@ -5,7 +5,7 @@ import { allowedNumbers, findStockPhrases, flagsFor, unsupportedNumbers, wordsOv
 import { safeBusinessName, buildExportModel } from "./export/model";
 import { EMPTY_STATE, type AppState } from "./types";
 import { QUESTIONS } from "@/config/questions";
-import { ELIGIBILITY_RULES } from "@/config/eligibility";
+import { ELIGIBILITY_RULES, passes } from "@/config/eligibility";
 
 const base = (answers: Record<string, string>, extra: Partial<AppState> = {}): AppState => ({
   ...EMPTY_STATE,
@@ -92,11 +92,57 @@ describe("conditional questions", () => {
 });
 
 describe("eligibility gate (PRD section 3)", () => {
-  it("fails on any no and passes only when every check is yes", () => {
-    const yes = Object.fromEntries(ELIGIBILITY_RULES.map((r) => [r.id, "yes" as const]));
-    expect(eligibilityStatus(base({}, { eligibility: yes }))).toBe("passed");
-    expect(eligibilityStatus(base({}, { eligibility: { ...yes, age: "no" } }))).toBe("failed");
-    expect(canStartQuestions(base({}, { eligibility: yes }))).toBe(false); // consent not given yet
+  // Build the answers a fully eligible founder gives, using each rule's pass answer.
+  const passing = () =>
+    Object.fromEntries(ELIGIBILITY_RULES.map((r) => [r.id, r.passAnswer])) as Record<string, "yes" | "no">;
+
+  it("passes when every check gets its pass answer", () => {
+    expect(eligibilityStatus(base({}, { eligibility: passing() }))).toBe("passed");
+  });
+
+  it("fails when any check gets the other answer", () => {
+    for (const rule of ELIGIBILITY_RULES) {
+      const other = rule.passAnswer === "yes" ? "no" : "yes";
+      const status = eligibilityStatus(base({}, { eligibility: { ...passing(), [rule.id]: other } }));
+      expect(status, rule.id).toBe("failed");
+    }
+  });
+
+  it("is incomplete while a check is unanswered", () => {
+    const partial = passing();
+    delete partial[ELIGIBILITY_RULES[0].id];
+    expect(eligibilityStatus(base({}, { eligibility: partial }))).toBe("incomplete");
+  });
+
+  it("does not start questions without consent", () => {
+    expect(canStartQuestions(base({}, { eligibility: passing() }))).toBe(false);
+  });
+});
+
+describe("prior TEF benefit check (regression)", () => {
+  // A founder who has NOT benefited before answers "No" and must stay eligible.
+  // A founder who HAS benefited answers "Yes" and must be ineligible.
+  const rule = ELIGIBILITY_RULES.find((r) => r.id === "prior_tef_v2")!;
+
+  it("asks positively, so No means not benefited", () => {
+    expect(rule.question).not.toMatch(/never|not /i);
+    expect(passes(rule, "no")).toBe(true);
+    expect(passes(rule, "yes")).toBe(false);
+  });
+
+  it("ignores answers saved under the old wording", () => {
+    const state = base({}, { eligibility: { no_prior_tef: "no" } as Record<string, "yes" | "no"> });
+    expect(eligibilityStatus(state)).toBe("incomplete");
+  });
+});
+
+describe("NGO check wording (regression)", () => {
+  const rule = ELIGIBILITY_RULES.find((r) => r.id === "excluded_type_v2")!;
+
+  it("asks positively, so an NGO answers Yes and fails", () => {
+    expect(rule.question).not.toMatch(/\bNOT\b/);
+    expect(passes(rule, "yes")).toBe(false);
+    expect(passes(rule, "no")).toBe(true);
   });
 });
 

@@ -49,6 +49,10 @@ Legend: [x] done · [ ] not started · [~] in progress · [!] blocked
   - [x] Live model calls, run on `next start` with the owner's key: drafting returns a draft within the limit; an injected "ignore your rules" answer is not obeyed (follow-up only, no invented figures); the AI check flags an unsupported jobs and revenue claim and a contradiction with the 2 staff in the facts. One issue found and fixed: the first draft added invented details (farm plots, flock sizes). The prompt now requires every sentence to trace to a fact. Retest: the draft stayed within the facts and its flags named real gaps.
   - [ ] PDF and Word opened on an Android phone: not done.
   - Dependency note: `npm audit --omit=dev` reports 0 vulnerabilities. The dev-only test runner (vitest) has 2 critical and 1 moderate advisories in its own tooling. Fixing them needs a breaking upgrade (vitest 5), so it is deferred.
+### Fix: eligibility wording (reported by owner)
+- Bug: two checks were negative ("Have you never benefited...", "Is your organisation NOT an NGO...") but every check treated Yes as a pass. A founder who answered No to "never benefited" was marked ineligible.
+- Fix: every check now states its own pass answer (passAnswer), all questions are positive, and the two changed checks use new ids (_v2) so old saved answers are ignored.
+- Regression tests added (20 unit tests, all passing).
 - [~] **Step 14:** PRD section 14 acceptance tests, recorded as pass or open
   - PASS (code-level, from unit tests): "every draft within its limit by the app's own counter" (word check and shortening run in code). "A profile with no revenue gives 0" (`lifetime_revenue` test). "A fact marked private appears in no answer" (export exclusion test; private facts are never sent to the model).
   - PASS (live, one run): an injected "ignore your rules" answer changed nothing. A stated target as achievement: OPEN, not yet tested.
