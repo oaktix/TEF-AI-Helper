@@ -38,7 +38,9 @@ const styles = StyleSheet.create({
   field: { marginBottom: 10, paddingBottom: 8, borderBottomWidth: 0.5, borderBottomColor: "#e7e7e9" },
   question: { fontSize: 10, fontWeight: "bold", marginBottom: 3 },
   answer: { fontSize: 10, marginBottom: 3 },
-  notAnswered: { fontSize: 10, color: "#707070", fontStyle: "italic", marginBottom: 3 },
+  // Only regular and bold DejaVu are embedded. Italic is not registered, and
+  // using it makes the renderer throw, so keep this style upright.
+  notAnswered: { fontSize: 10, color: "#707070", marginBottom: 3 },
   count: { fontSize: 8, color: "#707070" },
   flag: { fontSize: 8, color: "#a16207", marginTop: 2 },
   box: { marginTop: 16, padding: 10, backgroundColor: "#f6f6f7", borderRadius: 4 },

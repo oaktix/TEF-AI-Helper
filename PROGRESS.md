@@ -64,6 +64,11 @@ Legend: [x] done · [ ] not started · [~] in progress · [!] blocked
 - Answers clearing: storage is read before any write. Changes made before the read are queued. If storage cannot be read, the app runs in memory and never writes, so saved answers cannot be overwritten. Only 'Clear my answers' deletes data.
 - 27 unit tests pass.
 
+### Fix: PDF download failed (owner report)
+- Cause: the 'Not answered' line used italic text. Only regular and bold DejaVu are embedded, and the renderer throws on any unregistered style. Any download with an unanswered field failed.
+- Fix: removed the italic style.
+- Verified: the real PDF builder now produces a file (34 KB, 35 fields, with unanswered fields and a naira sign). Not yet opened on an Android phone.
+
 - [~] **Step 14:** PRD section 14 acceptance tests, recorded as pass or open
   - PASS (code-level, from unit tests): "every draft within its limit by the app's own counter" (word check and shortening run in code). "A profile with no revenue gives 0" (`lifetime_revenue` test). "A fact marked private appears in no answer" (export exclusion test; private facts are never sent to the model).
   - PASS (live, one run): an injected "ignore your rules" answer changed nothing. A stated target as achievement: OPEN, not yet tested.
