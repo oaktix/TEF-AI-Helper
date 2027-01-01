@@ -24,6 +24,14 @@ import { countWords } from "./flow";
 export type ReviseAction = "shorter" | "simpler" | "redo";
 
 let runningAll: Promise<void> | null = null;
+
+/** Field keys with a request open right now, in this page session. Lost on reload. */
+const inFlight = new Set<string>();
+
+/** True while a request for this field is open in this page session. */
+export function isInFlight(key: string): boolean {
+  return inFlight.has(key);
+}
 let spineNotice: string | null = null;
 
 export function getSpineNotice(): string | null {
@@ -123,6 +131,15 @@ function fromResponse(field: TefField, data: DraftResponse): DraftEntry {
 
 /** Drafts one model field. Saves the result or an error state. */
 export async function generateField(key: string, spine?: ImpactSpineResponse | null): Promise<void> {
+  inFlight.add(key);
+  try {
+    await generateFieldInner(key, spine);
+  } finally {
+    inFlight.delete(key);
+  }
+}
+
+async function generateFieldInner(key: string, spine?: ImpactSpineResponse | null): Promise<void> {
   const field = TEF_FIELD_BY_KEY[key];
   if (!field || isCodeField(field)) return;
   const s = getState();
@@ -159,6 +176,15 @@ export async function generateField(key: string, spine?: ImpactSpineResponse | n
 
 /** Shorter, simpler or "not what I meant". Keeps the old text if it fails. */
 export async function reviseField(key: string, action: ReviseAction, feedback?: string): Promise<void> {
+  inFlight.add(key);
+  try {
+    await reviseFieldInner(key, action, feedback);
+  } finally {
+    inFlight.delete(key);
+  }
+}
+
+async function reviseFieldInner(key: string, action: ReviseAction, feedback?: string): Promise<void> {
   const field = TEF_FIELD_BY_KEY[key];
   const s = getState();
   if (!field || !s) return;

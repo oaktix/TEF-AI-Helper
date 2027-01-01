@@ -58,6 +58,12 @@ Legend: [x] done · [ ] not started · [~] in progress · [!] blocked
 - Calculations read the first number in the text (price, cost, spending, exchange rate, USD). Text with no number gives the usual warning, not a silent zero. "Not yet" still counts as 0.
 - 25 unit tests pass.
 
+### Fixes: wrong-shape draft, false 'interrupted' error, answers clearing (owner report)
+- Wrong shape: model output is now tidied before validation (lists sent as text, over-long flags, extra items are trimmed, not rejected). Output cap raised to 2000 tokens. Schema mismatches log the failing field names only. Live test: competitors, wow and problem drafts all return valid results.
+- Interrupted error: the drafts page flagged any draft in 'loading' state, including single retries, Shorter and Simpler. It now flags only drafts with no request open in this session, so a reload still shows interrupted drafts correctly.
+- Answers clearing: storage is read before any write. Changes made before the read are queued. If storage cannot be read, the app runs in memory and never writes, so saved answers cannot be overwritten. Only 'Clear my answers' deletes data.
+- 27 unit tests pass.
+
 - [~] **Step 14:** PRD section 14 acceptance tests, recorded as pass or open
   - PASS (code-level, from unit tests): "every draft within its limit by the app's own counter" (word check and shortening run in code). "A profile with no revenue gives 0" (`lifetime_revenue` test). "A fact marked private appears in no answer" (export exclusion test; private facts are never sent to the model).
   - PASS (live, one run): an injected "ignore your rules" answer changed nothing. A stated target as achievement: OPEN, not yet tested.

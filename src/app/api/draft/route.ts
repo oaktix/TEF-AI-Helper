@@ -4,6 +4,7 @@ import { countWords } from "@/lib/flow";
 import { allowedNumbers, flagsFor, wordsOver } from "@/lib/validate";
 import {
   draftModelOutputSchema,
+  normaliseDraftOutput,
   draftRequestSchema,
   type DraftModelOutput,
   type DraftRequest,
@@ -82,11 +83,16 @@ async function generate(req: DraftRequest): Promise<DraftModelOutput> {
       system: `${SYSTEM_BASE}\n\n${DRAFT_SYSTEM_NOTE}`,
       user: draftUser(req),
       tool: DRAFT_TOOL,
-      maxTokens: 1400,
+      maxTokens: 2000,
     });
-    return draftModelOutputSchema.safeParse(raw);
+    return draftModelOutputSchema.safeParse(normaliseDraftOutput(raw));
   });
   if (!result.success) {
+    // Log the field names only, never the answer text.
+    console.warn(
+      "[draft] output did not match schema at:",
+      result.error.issues.map((i) => i.path.join(".") || "(root)").join(", "),
+    );
     throw new ModelError("model_invalid", "Draft did not match the expected shape");
   }
   return result.data;

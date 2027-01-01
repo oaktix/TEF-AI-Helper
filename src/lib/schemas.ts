@@ -80,6 +80,40 @@ export const draftModelOutputSchema = z.object({
 });
 export type DraftModelOutput = z.infer<typeof draftModelOutputSchema>;
 
+function clip(s: string, max: number): string {
+  return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+}
+
+function cleanList(v: unknown, maxItems: number, maxChars: number): string[] {
+  const arr: unknown[] = Array.isArray(v) ? v : typeof v === "string" ? v.split("\n") : [];
+  return arr
+    .filter((x): x is string | number => typeof x === "string" || typeof x === "number")
+    .map((x) => clip(String(x).trim(), maxChars))
+    .filter(Boolean)
+    .slice(0, maxItems);
+}
+
+/**
+ * Tidies model output before validation. Models sometimes send a list as a
+ * string, join text into an array, or run a flag a few words too long. These
+ * are fixed here rather than failing the whole draft. Limits are still enforced.
+ */
+export function normaliseDraftOutput(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object") return raw;
+  const r = raw as Record<string, unknown>;
+  const text = Array.isArray(r.text)
+    ? r.text.filter((x) => typeof x === "string").join("\n")
+    : typeof r.text === "string"
+      ? r.text
+      : "";
+  return {
+    text: clip(text.trim(), 3000),
+    items: cleanList(r.items, 5, 400),
+    facts_used: cleanList(r.facts_used, 20, 120),
+    flags: cleanList(r.flags, 10, 300),
+  };
+}
+
 export const draftResponseSchema = z.object({
   text: z.string(),
   items: z.array(z.string()),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { breakEven, computeAll, toUsd, readFx, readMoney } from "./calc";
 import { extractAmount } from "./amount";
+import { draftModelOutputSchema, normaliseDraftOutput } from "./schemas";
 import { countWords, isQuestionVisible, eligibilityStatus, canStartQuestions } from "./flow";
 import { allowedNumbers, findStockPhrases, flagsFor, unsupportedNumbers, wordsOver } from "./validate";
 import { safeBusinessName, buildExportModel } from "./export/model";
@@ -94,6 +95,35 @@ describe("text alongside numbers (owner request)", () => {
 
   it("reads the exchange rate from text", () => {
     expect(readFx({ fx_rate: "1,550 naira to the dollar" }).rate).toBe(1550);
+  });
+});
+
+describe("draft output shape (wrong-shape regression)", () => {
+  it("accepts a list sent as a string and a flag that is a little long", () => {
+    const raw = {
+      text: ["Line one.", "Line two."],
+      items: "first\nsecond",
+      facts_used: "Business name",
+      flags: ["x".repeat(400)],
+    };
+    const parsed = draftModelOutputSchema.safeParse(normaliseDraftOutput(raw));
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.items).toEqual(["first", "second"]);
+      expect(parsed.data.flags[0].length).toBeLessThanOrEqual(300);
+      expect(parsed.data.text).toBe("Line one.\nLine two.");
+    }
+  });
+
+  it("caps long lists instead of failing", () => {
+    const parsed = draftModelOutputSchema.safeParse(
+      normaliseDraftOutput({ text: "", items: Array(9).fill("a"), flags: Array(15).fill("b") }),
+    );
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.items.length).toBe(5);
+      expect(parsed.data.flags.length).toBe(10);
+    }
   });
 });
 

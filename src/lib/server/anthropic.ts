@@ -98,7 +98,7 @@ export async function callModel(args: CallArgs): Promise<unknown> {
     | null;
 
   console.info(
-    `[${args.route}] model=${modelName()} in=${body?.usage?.input_tokens ?? "?"} out=${body?.usage?.output_tokens ?? "?"} cached=${body?.usage?.cache_read_input_tokens ?? 0} ms=${Date.now() - started}`,
+    `[${args.route}] model=${modelName()} stop=${(body as { stop_reason?: string } | null)?.stop_reason ?? "?"} in=${body?.usage?.input_tokens ?? "?"} out=${body?.usage?.output_tokens ?? "?"} cached=${body?.usage?.cache_read_input_tokens ?? 0} ms=${Date.now() - started}`,
   );
 
   const block = body?.content?.find((c) => c.type === "tool_use" && c.name === args.tool.name);

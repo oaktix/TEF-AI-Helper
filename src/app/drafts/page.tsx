@@ -12,7 +12,7 @@ import { useAppState } from "@/lib/store";
 import {
   generateField,
   getSpineNotice,
-  isDraftingRunning,
+  isInFlight,
   runAllDrafts,
 } from "@/lib/run-drafts";
 import { useDraftingRunning } from "@/lib/use-running";
@@ -35,8 +35,9 @@ export default function DraftsPage() {
 
   // A draft left "loading" when the tab closed is marked as interrupted, not stuck.
   useEffect(() => {
-    if (!ready || !state || isDraftingRunning()) return;
-    const stuck = Object.entries(state.drafts).filter(([, d]) => d.status === "loading");
+    if (!ready || !state) return;
+    // Only drafts with no request open in this session were really interrupted.
+    const stuck = Object.entries(state.drafts).filter(([k, d]) => d.status === "loading" && !isInFlight(k));
     if (stuck.length === 0) return;
     update((s) => {
       const drafts = { ...s.drafts };
