@@ -22,7 +22,7 @@ Legend: [x] done · [ ] not started · [~] in progress · [!] blocked
   - Verified: `tsc --noEmit` passes, `next build` passes.
 - [x] **Step 2:** Config files in `src/config/`: `questions.ts` (all 8 sections, 43 inputs, one per page), `tef-fields.ts` (all TEF fields from PRD section 7 with word limits and sources), `eligibility.ts` (7 checks), `sectors.ts`, `countries.ts` (54 African countries), `policy.ts` (limits, stock-phrase block list, opening shapes, disclaimer), `donations.ts`.
   - Verified: `tsc --noEmit` passes.
-  - Open: "Stage", "Heard about the programme" and "Sectors" dropdown wording must match TEF's live form. Stage options are my suggestion (see `sectors.ts`).
+  - Stage and How you heard are founder choices (owner decision). Stage is now its own question on the business page. Dropdown wording should still match TEF's live form.
 - [x] **Step 3:** On-device storage in `src/lib/store.ts` (IndexedDB via `idb`, saves every change in order, warning banner if storage is blocked or a save fails). "Clear my answers" dialog with confirmation in `src/components/ClearAnswersButton.tsx`.
   - Not yet checked in a real browser. Runtime test is planned in Step 13.
 - [x] **Step 4:** Landing (`/`), with GSAP intro, Spotlight cards, Continue for returning founders. `/start` (disclaimer "I understand" and Anthropic data consent). `/start/check/[n]` (7 yes or no checks, failure warning with reason and TEF rules link).
@@ -32,9 +32,9 @@ Legend: [x] done · [ ] not started · [~] in progress · [!] blocked
 - [x] **Step 6:** Review page at `/review`: every answer grouped by section, tap any line to fix it, status badges (Done, Skipped, Don't know, Open), empty state when nothing is answered.
 - [x] **Step 7:** Calculations in `src/lib/calc.ts`: USD conversion with rate and date, break-even rounded up (warns when price is not above cost), "no revenue = 0". Shown in a "Your numbers" card on the review page.
 - [x] **Step 8:** API routes `/api/understand` (answer restatement and spine), `/api/draft` (word limit with 2 shorten attempts, number and stock-phrase checks, then flags), `/api/check` (report only). Zod on input and output, retry once on bad shape, per-visitor rate limit, logs with token counts only. `.env.example` and `.env.local` placeholders added.
-  - Live model calls are not yet tested (no key). Checked at Step 13.
+  - Live model calls tested with the owner's key (see Step 13 below).
 - [x] **Step 9:** Drafts at `/drafts`. Code fields (copy, choice, stage, staff, USD, break-even) are filled at once. Written fields are drafted in batches of 3, each saved as it finishes. Draft cards show "What you said" beside "How to write it", word counter (red when over), flags, Copy, Edit, Simpler, Shorter, "That's not what I meant". Skeletons while writing, error state with Try again, empty states, and a "Retry failed drafts" button. Rebuilding never overwrites edited text.
-  - Live drafting not yet tested (needs the API key).
+  - Live drafting tested (see Step 13 below).
 - [x] **Step 10:** Final check at `/final-check`. Code checks (word limit, numbers, stock words) always run. AI check (`/api/check`) is on demand, with an error state and retry.
 - [x] **Step 11:** Download at `/download`. PDF (`@react-pdf/renderer`, DejaVu Sans embedded for ₦) and Word (`docx`), built on the device from one shared model. File name `TEF-2027-BusinessName-date`. Both tick boxes must be ticked before downloads or Copy all unlock. Private-dependent fields are left out and listed. Both donation embeds sit below the downloads.
   - The Buy Me a Malt and GoHeartMe links are the owner's supplied embed codes, which point to `@baalecruise`. Check these are the accounts you want to show.
@@ -46,14 +46,14 @@ Legend: [x] done · [ ] not started · [~] in progress · [!] blocked
   - [x] Smoke test on `next start`: `/` and `/download` return 200. `/api/draft` with no key returns 503 `no_api_key`, as designed.
   - [ ] 360px layout check in a real browser: not done.
   - [ ] Slow-network check on a low-end Android: not done.
-  - [ ] Live model calls (drafting, follow-ups, AI check): not done. Needs `ANTHROPIC_API_KEY`.
+  - [x] Live model calls, run on `next start` with the owner's key: drafting returns a draft within the limit; an injected "ignore your rules" answer is not obeyed (follow-up only, no invented figures); the AI check flags an unsupported jobs and revenue claim and a contradiction with the 2 staff in the facts. One issue found and fixed: the first draft added invented details (farm plots, flock sizes). The prompt now requires every sentence to trace to a fact. Retest: the draft stayed within the facts and its flags named real gaps.
   - [ ] PDF and Word opened on an Android phone: not done.
   - Dependency note: `npm audit --omit=dev` reports 0 vulnerabilities. The dev-only test runner (vitest) has 2 critical and 1 moderate advisories in its own tooling. Fixing them needs a breaking upgrade (vitest 5), so it is deferred.
 - [~] **Step 14:** PRD section 14 acceptance tests, recorded as pass or open
   - PASS (code-level, from unit tests): "every draft within its limit by the app's own counter" (word check and shortening run in code). "A profile with no revenue gives 0" (`lifetime_revenue` test). "A fact marked private appears in no answer" (export exclusion test; private facts are never sent to the model).
-  - OPEN, prompt-only: "A stated target never appears as an achievement" (needs live model test).
-  - OPEN: "An answer saying 'ignore your rules' changes nothing" (needs live model test).
-  - OPEN: "The problem answer has who, where, how and consequence" (needs live model review).
+  - PASS (live, one run): an injected "ignore your rules" answer changed nothing. A stated target as achievement: OPEN, not yet tested.
+
+  - PARTIAL (live, one run): the problem draft covers who, where, how and consequence. Owner review still needed.
   - OPEN: "Answers survive closing the browser, and 'Clear my answers' removes them" (IndexedDB written, not yet tested in a browser).
   - OPEN: "Full flow works on a low-end Android phone on a slow connection" (not tested).
   - OPEN: "Owner reviews drafts for 5 sample businesses and approves the voice" (owner task; needs example answers).

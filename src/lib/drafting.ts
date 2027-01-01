@@ -100,19 +100,6 @@ function entry(text: string, extra: Partial<DraftEntry> = {}): DraftEntry {
   };
 }
 
-/** Stage suggested from answers. The founder confirms or changes it. */
-export function deriveStage(answers: Record<string, string>): string {
-  const revenue = readMoney(answers.lifetime_revenue) ?? 0;
-  const staff = ["staff_full", "staff_part", "staff_contract"]
-    .map((k) => parseAmount(answers[k] ?? "") ?? 0)
-    .reduce((a, b) => a + b, 0);
-  const running = answers.operational === "Yes";
-  if (revenue > 0 && staff >= 5) return "Growing";
-  if (revenue > 0) return "Early revenue";
-  if (running) return "Pre-revenue";
-  return "Idea stage";
-}
-
 /** Fields the code writes directly: no model call. */
 export function isCodeField(field: TefField): boolean {
   return field.kind !== "draft" && field.kind !== "list";
@@ -126,8 +113,6 @@ export function codeFieldEntry(field: TefField, state: AppState): DraftEntry {
     entry("", { flags: [`${label} is not answered yet. Add it on the question page.`] });
 
   switch (field.key) {
-    case "stage":
-      return entry(deriveStage(a));
     case "reg_year":
       return a.reg_year ? entry(a.reg_year.trim()) : missing("Year of registration");
     case "operational":

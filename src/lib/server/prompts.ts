@@ -22,6 +22,9 @@ If this field also asks for the solution, add it briefly after the problem.
 Other prose: a one-line claim, then the support.
 Lists: only when the question asks for one.
 
+Every sentence must trace to a fact. Do not add settings, farm or plot details,
+flock sizes, timings, causes or consequences that the facts do not state.
+If a detail is missing, leave it out and name it in flags. Do not flag what you invented.
 Never write a target as a result. Never call transaction value revenue.
 Never invent a count, partner, customer or quote.
 Write plain, compact, confident English in short sentences, the way this

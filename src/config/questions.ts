@@ -1,5 +1,5 @@
 import { AFRICAN_COUNTRIES } from "./countries";
-import { HEARD_OPTIONS, SECTORS, SETTINGS } from "./sectors";
+import { HEARD_OPTIONS, SECTORS, SETTINGS, STAGES } from "./sectors";
 import type { Question } from "./types";
 
 /**
@@ -76,6 +76,13 @@ export const QUESTIONS: Question[] = [
     title: "Is it rural or urban?",
     example: "Rural means a village or farming area. Urban means a town or city.",
     inputs: [{ key: "setting", label: "Rural or urban", kind: "choice", options: SETTINGS }],
+  },
+  {
+    id: "stage",
+    section: "business",
+    title: "Which stage is your business at?",
+    example: "Idea stage: not selling yet. Pre-revenue: set up but no sales yet. Early revenue: selling, still small. Growing: selling and hiring. Choose the one that fits you.",
+    inputs: [{ key: "stage", label: "Current stage", kind: "choice", options: STAGES }],
   },
   {
     id: "reg_year",
