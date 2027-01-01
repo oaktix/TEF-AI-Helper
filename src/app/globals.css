@@ -1,0 +1,236 @@
+@import "tailwindcss";
+
+/*
+ * TEF design tokens. Colours taken from tonyelumelufoundation.org:
+ * red #FE0000 (primary), ink #282828, neutrals #54595F / #707070 / #EEEEEE.
+ * Apple-style restraint: one accent colour, generous space, no decorative
+ * shadows on chrome.
+ */
+@theme {
+  --font-sans: var(--font-mulish), system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-tef: #fe0000;
+  --color-tef-deep: #c80000;
+  --color-tef-soft: #fff1f1;
+  --color-tef-glow: rgb(254 0 0 / 0.18);
+
+  --color-ink: #282828;
+  --color-ink-2: #54595f;
+  --color-ink-3: #707070;
+  --color-line: #e7e7e9;
+  --color-canvas: #ffffff;
+  --color-parchment: #f6f6f7;
+
+  --color-ok: #15803d;
+  --color-ok-soft: #ecfdf3;
+  --color-warn: #a16207;
+  --color-warn-soft: #fff9e6;
+  --color-err: #b91c1c;
+  --color-err-soft: #fef2f2;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --radius-card: 1.25rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-feature-settings: "kern", "liga";
+    letter-spacing: -0.005em;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-tef-glow);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: var(--color-tef-soft);
+  }
+}
+
+@layer components {
+  .tef-container {
+    width: 100%;
+    max-width: 44rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  .tef-card {
+    background: var(--color-canvas);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+  }
+  .tef-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.75rem 1.25rem;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 1rem;
+    transition:
+      transform 220ms var(--ease-out-expo),
+      background-color 200ms ease,
+      opacity 200ms ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tef-btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .tef-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .tef-btn-primary {
+    background: var(--color-tef);
+    color: #fff;
+  }
+  .tef-btn-primary:hover:not(:disabled) {
+    background: var(--color-tef-deep);
+  }
+  .tef-btn-ghost {
+    background: transparent;
+    color: var(--color-ink);
+    border: 1px solid var(--color-line);
+  }
+  .tef-btn-ghost:hover:not(:disabled) {
+    background: var(--color-parchment);
+  }
+  .tef-input {
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0.85rem 1rem;
+    border-radius: 1rem;
+    border: 1px solid var(--color-line);
+    background: var(--color-canvas);
+    font-size: 1.0625rem;
+    color: var(--color-ink);
+    transition: border-color 200ms ease, box-shadow 200ms ease;
+  }
+  .tef-input:focus {
+    outline: none;
+    border-color: var(--color-tef);
+    box-shadow: 0 0 0 4px var(--color-tef-glow);
+  }
+  .tef-eyebrow {
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-tef);
+  }
+  .tef-skeleton {
+    position: relative;
+    overflow: hidden;
+    background: var(--color-parchment);
+    border-radius: 0.75rem;
+  }
+  .tef-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.85), transparent);
+    animation: tef-shimmer 1.4s var(--ease-out-expo) infinite;
+  }
+}
+
+@keyframes tef-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes tef-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tef-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Page transition: used by the question and review screens. */
+.tef-rise {
+  animation: tef-rise 520ms var(--ease-out-expo) both;
+}
+
+/* Soft red spotlight that follows the pointer (React Bits pattern, TEF colours). */
+.tef-spotlight {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.tef-spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms ease;
+  background: radial-gradient(
+    360px circle at var(--sx, 50%) var(--sy, 50%),
+    rgb(254 0 0 / 0.10),
+    transparent 70%
+  );
+  z-index: -1;
+}
+.tef-spotlight:hover::before {
+  opacity: 1;
+}
+
+/* Red-to-ink gradient headline (React Bits gradient-text pattern). */
+.tef-gradient-text {
+  background: linear-gradient(100deg, var(--color-ink) 0%, var(--color-tef) 55%, var(--color-ink) 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: tef-gradient 8s ease-in-out infinite;
+}
+@keyframes tef-gradient {
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* Reduced motion: stop looping animations and skip transitions. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Low-end devices: keep the UI snappy by dropping heavy effects. */
+.tef-lite .tef-spotlight::before,
+.tef-lite .tef-gradient-text {
+  animation: none;
+  background: none;
+  -webkit-text-fill-color: var(--color-ink);
+  color: var(--color-ink);
+}

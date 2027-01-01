@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest";
+import { breakEven, computeAll, toUsd, readFx } from "./calc";
+import { countWords, isQuestionVisible, eligibilityStatus, canStartQuestions } from "./flow";
+import { allowedNumbers, findStockPhrases, flagsFor, unsupportedNumbers, wordsOver } from "./validate";
+import { safeBusinessName, buildExportModel } from "./export/model";
+import { EMPTY_STATE, type AppState } from "./types";
+import { QUESTIONS } from "@/config/questions";
+import { ELIGIBILITY_RULES } from "@/config/eligibility";
+
+const base = (answers: Record<string, string>, extra: Partial<AppState> = {}): AppState => ({
+  ...EMPTY_STATE,
+  answers,
+  ...extra,
+});
+
+describe("word limits (PRD section 10)", () => {
+  it("counts words and reports words over the limit", () => {
+    expect(countWords("  one two   three ")).toBe(3);
+    expect(wordsOver("a b c d", 3)).toBe(1);
+    expect(wordsOver("a b c", 3)).toBe(0);
+    expect(wordsOver("any amount of words", null)).toBe(0);
+  });
+});
+
+describe("number check (PRD section 10)", () => {
+  it("flags a number that is not in the facts", () => {
+    const allowed = allowedNumbers(["We sold 40 bags in May"]);
+    expect(unsupportedNumbers("We sold 40 bags and reach 500 farmers", allowed)).toEqual([500]);
+  });
+
+  it("accepts comma-formatted numbers that appear in the facts", () => {
+    const allowed = allowedNumbers(["Revenue of 1,200,000 naira"]);
+    expect(unsupportedNumbers("Revenue of 1,200,000", allowed)).toEqual([]);
+  });
+});
+
+describe("stock phrases (PRD section 8)", () => {
+  it("finds blocked words as whole words only", () => {
+    expect(findStockPhrases("We empower farmers with a seamless app")).toEqual(
+      expect.arrayContaining(["empower", "seamless"]),
+    );
+    expect(findStockPhrases("Our robustness grows")).not.toContain("robust");
+  });
+
+  it("raises a flag for over-limit text", () => {
+    const flags = flagsFor({ text: "We leverage data", limit: 2, allowed: new Set([0, 1]) });
+    expect(flags.some((f) => f.includes("word limit"))).toBe(true);
+    expect(flags.some((f) => f.includes("stock wording"))).toBe(true);
+  });
+});
+
+describe("break-even (PRD section 7)", () => {
+  it("rounds up units", () => {
+    const r = breakEven(100, 60, 1000); // margin 40 -> 25 exactly
+    expect(r.value?.units).toBe(25);
+    const r2 = breakEven(100, 60, 1001);
+    expect(r2.value?.units).toBe(26);
+  });
+
+  it("warns instead of calculating when price is not above cost", () => {
+    const r = breakEven(50, 50, 1000);
+    expect(r.value).toBeNull();
+    expect(r.warning).toMatch(/not above/);
+  });
+});
+
+describe("USD conversion (PRD section 7)", () => {
+  it("divides local amount by the stated rate", () => {
+    const fx = readFx({ fx_rate: "1,550", fx_date: "1 January 2027" });
+    expect(toUsd(155000, fx)).toBe(100);
+  });
+
+  it("treats no revenue as 0 and never invents traction", () => {
+    const c = computeAll(base({ lifetime_revenue: "", fx_rate: "1550" }));
+    expect(c.lifetimeRevenue.value).toBe(0);
+  });
+
+  it("asks for a rate when none is given", () => {
+    const c = computeAll(base({ invested: "50000" }));
+    expect(c.invested.value).toBeNull();
+    expect(c.invested.warning).toMatch(/exchange rate/);
+  });
+});
+
+describe("conditional questions", () => {
+  const lga = QUESTIONS.find((q) => q.id === "lga")!;
+
+  it("shows the LGA question only for Nigeria", () => {
+    expect(isQuestionVisible(lga, { country: "Nigeria" })).toBe(true);
+    expect(isQuestionVisible(lga, { country: "Kenya" })).toBe(false);
+  });
+});
+
+describe("eligibility gate (PRD section 3)", () => {
+  it("fails on any no and passes only when every check is yes", () => {
+    const yes = Object.fromEntries(ELIGIBILITY_RULES.map((r) => [r.id, "yes" as const]));
+    expect(eligibilityStatus(base({}, { eligibility: yes }))).toBe("passed");
+    expect(eligibilityStatus(base({}, { eligibility: { ...yes, age: "no" } }))).toBe("failed");
+    expect(canStartQuestions(base({}, { eligibility: yes }))).toBe(false); // consent not given yet
+  });
+});
+
+describe("export rules (PRD section 12)", () => {
+  it("builds a file-safe name", () => {
+    expect(safeBusinessName("Adaeze & Sons / Cold Chain!")).toBe("Adaeze-Sons-Cold-Chain");
+    expect(safeBusinessName("   ")).toBe("Business");
+  });
+
+  it("leaves out fields that depend on a private answer", () => {
+    const q = QUESTIONS.find((x) => x.inputs.some((i) => i.key === "affected"))!;
+    const model = buildExportModel(
+      base({ affected: "Poultry farmers", business_name: "Test Farm" }, { privateQuestions: { [q.id]: true } }),
+    );
+    const problem = model.fields.find((f) => f.key === "problem")!;
+    expect(problem.answered).toBe(false);
+    expect(model.excluded.some((e) => e.key === "problem")).toBe(true);
+  });
+});
