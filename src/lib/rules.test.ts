@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { breakEven, computeAll, toUsd, readFx } from "./calc";
+import { breakEven, computeAll, toUsd, readFx, readMoney } from "./calc";
+import { extractAmount } from "./amount";
 import { countWords, isQuestionVisible, eligibilityStatus, canStartQuestions } from "./flow";
 import { allowedNumbers, findStockPhrases, flagsFor, unsupportedNumbers, wordsOver } from "./validate";
 import { safeBusinessName, buildExportModel } from "./export/model";
@@ -61,6 +62,38 @@ describe("break-even (PRD section 7)", () => {
     const r = breakEven(50, 50, 1000);
     expect(r.value).toBeNull();
     expect(r.warning).toMatch(/not above/);
+  });
+});
+
+describe("text alongside numbers (owner request)", () => {
+  it("reads the amount out of mixed text", () => {
+    expect(extractAmount("4,500 naira a bag")).toBe(4500);
+    expect(extractAmount("about 1,200,000 naira")).toBe(1200000);
+    expect(extractAmount("1 200 naira")).toBe(1200);
+    expect(extractAmount("1550")).toBe(1550);
+  });
+
+  it("returns null when there is no number", () => {
+    expect(extractAmount("no sales yet")).toBeNull();
+  });
+
+  it("treats Not yet as 0 and text-only money as a warning", () => {
+    expect(readMoney("Not yet")).toBe(0);
+    const c = computeAll(base({ invested: "about my savings", fx_rate: "1550" }));
+    expect(c.invested.value).toBeNull();
+    expect(c.invested.warning).toBeTruthy();
+  });
+
+  it("calculates break-even from price and cost written with text", () => {
+    const c = computeAll(
+      base({ price: "4,500 naira a bag", unit_cost: "3200 naira", monthly_costs: "120,000 naira" }),
+    );
+    // margin 1300, 120000 / 1300 = 92.3 -> 93
+    expect(c.breakEven.value?.units).toBe(93);
+  });
+
+  it("reads the exchange rate from text", () => {
+    expect(readFx({ fx_rate: "1,550 naira to the dollar" }).rate).toBe(1550);
   });
 });
 

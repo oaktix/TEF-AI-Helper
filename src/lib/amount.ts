@@ -1,11 +1,17 @@
 /**
- * Money and number parsing. The founder types amounts like "4,500" or "1 200".
- * Returns null when the text is not a valid non-negative amount.
+ * Amount parsing. Founders may write text next to a number, for example
+ * "4,500 naira a bag" or "about 120 farmers". The first number in the text is
+ * used for calculations. The full text is kept as typed and shown to the founder.
+ * Returns null when the text contains no number.
  */
-export function parseAmount(raw: string): number | null {
-  const cleaned = raw.trim().replace(/[,\s]/g, "");
-  if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
-  const n = Number(cleaned);
+export function extractAmount(raw: string): number | null {
+  // Remove thousands separators: "1,200,000" and "1 200" become plain digits.
+  const normalised = raw
+    .replace(/(\d),(?=\d{3}(?!\d))/g, "$1")
+    .replace(/(\d) (?=\d{3}(?!\d))/g, "$1");
+  const match = normalised.match(/\d+(?:\.\d+)?/);
+  if (!match) return null;
+  const n = Number(match[0]);
   return Number.isFinite(n) ? n : null;
 }
 

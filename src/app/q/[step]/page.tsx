@@ -17,7 +17,7 @@ import {
   progressOf,
   visibleInputs,
 } from "@/lib/flow";
-import { parseAmount } from "@/lib/amount";
+
 import { postJson } from "@/lib/api-client";
 import { understandRequestSchema, understandAnswerResponseSchema } from "@/lib/schemas";
 import { StepShell } from "@/components/StepShell";
@@ -130,8 +130,6 @@ function QuestionPageInner() {
       const value = (state!.answers[input.key] ?? "").trim();
       if (!input.optional && value === "") {
         next[input.key] = "This question needs an answer. Type one, or use Skip or I don't know.";
-      } else if (input.kind === "number" && value !== "" && value !== "Not yet" && parseAmount(value) === null) {
-        next[input.key] = "Enter a number, for example 4500. Write 0 if there is none.";
       } else if (input.kind === "choice" && input.options && value !== "" && !input.options.includes(value)) {
         next[input.key] = "Pick one of the options.";
       }

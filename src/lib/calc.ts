@@ -1,4 +1,4 @@
-import { parseAmount, formatAmount } from "./amount";
+import { extractAmount, formatAmount } from "./amount";
 import type { AppState } from "./types";
 
 /**
@@ -20,7 +20,7 @@ export interface Calculated<T> {
 /** Exchange rate: one US dollar equals `rate` local units, on `date`. */
 export function readFx(answers: Record<string, string>): Fx {
   const raw = answers.fx_rate ?? "";
-  const rate = parseAmount(raw);
+  const rate = extractAmount(raw);
   return { rate: rate && rate > 0 ? rate : null, date: (answers.fx_date ?? "").trim() };
 }
 
@@ -37,7 +37,7 @@ export function toUsd(localAmount: number, fx: Fx): number | null {
 export function readMoney(raw: string | undefined): number | null {
   const text = (raw ?? "").trim();
   if (text === "" || text.toLowerCase() === "not yet") return 0;
-  return parseAmount(text);
+  return extractAmount(text);
 }
 
 export function usdField(

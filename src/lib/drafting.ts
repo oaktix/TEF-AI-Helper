@@ -3,7 +3,6 @@ import { TEF_FIELDS } from "@/config/tef-fields";
 import type { TefField } from "@/config/types";
 import { breakEvenSentence, computeAll, readMoney, usdSentence } from "./calc";
 import { countWords } from "./flow";
-import { parseAmount } from "./amount";
 import type { AppState, DraftEntry } from "./types";
 import { flagsFor, allowedNumbers } from "./validate";
 

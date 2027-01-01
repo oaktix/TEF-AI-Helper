@@ -89,7 +89,6 @@ export function InputField({
         <input
           {...common}
           type="text"
-          inputMode={input.kind === "number" ? "decimal" : "text"}
           autoComplete="off"
           placeholder={input.placeholder}
           className="tef-input"
